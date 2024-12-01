@@ -265,7 +265,7 @@
 
             // Function to convert coordinate to integer (multiplied by 100000)
             function convertCoordinate(value) {
-                return Math.round(parseFloat(value) * 100000);
+                return Math.round(parseFloat(value) * 10000);
             }
 
             // Fetch and display cargo data
@@ -283,7 +283,7 @@
                         <tr>
                             <td>${cargo.id}</td>
                             <td>${cargo.status}</td>
-                            <td>Lat: ${(parseInt(cargo.lat) / 100000).toFixed(5)}, Lng: ${(parseInt(cargo.lng) / 100000).toFixed(5)}</td>
+                            <td>Lat: ${(parseInt(cargo.lat) / 10000).toFixed(5)}, Lng: ${(parseInt(cargo.lng) / 10000).toFixed(5)}</td>
                             <td>${new Date(parseInt(cargo.eta)).toLocaleDateString()}</td>
                             <td>${cargo.distanceTraveled} km</td>
                             <td>
