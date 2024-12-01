@@ -337,12 +337,12 @@ app.get("/api/cargo/:id", checkWalletAddress, async (req, res) => {
       .getCargo(id)
       .call({ from: req.walletAddress });
     res.json({
-      id: BigInt(cargo[0]),
-      status: BigInt(cargo[1]),
-      lat: BigInt(cargo[2]),
-      lng: BigInt(cargo[3]),
-      eta: BigInt(cargo[4]),
-      distanceTraveled: BigInt(cargo[5]),
+      id: cargo[0],
+      status: cargo[1],
+      lat: result[2].toString(),
+      lng: result[3].toString(),
+      eta: result[4].toString(),
+      distanceTraveled: result[5].toString(),
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
