@@ -1,3 +1,4 @@
+const { error } = require("console");
 const express = require("express");
 const { Web3 } = require("web3");
 const fs = require("fs");
@@ -142,6 +143,25 @@ const contractABI = [
   {
     inputs: [
       {
+        internalType: "uint256",
+        name: "",
+        type: "uint256",
+      },
+    ],
+    name: "cargoIds",
+    outputs: [
+      {
+        internalType: "string",
+        name: "",
+        type: "string",
+      },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [
+      {
         internalType: "string",
         name: "",
         type: "string",
@@ -189,6 +209,19 @@ const contractABI = [
     type: "function",
   },
   {
+    inputs: [],
+    name: "getAllCargoIds",
+    outputs: [
+      {
+        internalType: "string[]",
+        name: "",
+        type: "string[]",
+      },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
     inputs: [
       {
         internalType: "string",
@@ -223,6 +256,19 @@ const contractABI = [
         name: "",
         type: "uint256",
       },
+      {
+        internalType: "uint256",
+        name: "",
+        type: "uint256",
+      },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "getCargoCount",
+    outputs: [
       {
         internalType: "uint256",
         name: "",
@@ -332,20 +378,58 @@ app.put("/api/cargo/:id", checkWalletAddress, async (req, res) => {
 
 app.get("/api/cargo/:id", checkWalletAddress, async (req, res) => {
   try {
-    const { id } = req.params;
-    const cargo = await contract.methods
-      .getCargo(id)
+    const cargoId = req.params.id;
+    const result = await contract.methods
+      .getCargo(cargoId)
       .call({ from: req.walletAddress });
-    res.json({
-      id: cargo[0],
-      status: cargo[1],
+
+    // Convert BigInt values to strings
+    const cargo = {
+      id: result[0],
+      status: result[1],
       lat: result[2].toString(),
       lng: result[3].toString(),
       eta: result[4].toString(),
       distanceTraveled: result[5].toString(),
-    });
+    };
+    console.log("cargos:", cargo);
+    res.json(cargo);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res
+      .status(500)
+      .json({ error: "Error fetching cargo data", message: error.message });
+  }
+});
+
+app.get("/api/cargo", checkWalletAddress, async (req, res) => {
+  try {
+    // Fetch all cargo IDs (you might need to implement this method in your smart contract)
+    const cargoIds = await contract.methods
+      .getAllCargoIds()
+      .call({ from: req.walletAddress });
+
+    const cargos = await Promise.all(
+      cargoIds.map(async (id) => {
+        const result = await contract.methods
+          .getCargo(id)
+          .call({ from: req.walletAddress });
+        return {
+          id: result[0],
+          status: result[1],
+          lat: result[2].toString(),
+          lng: result[3].toString(),
+          eta: result[4].toString(),
+          distanceTraveled: result[5].toString(),
+        };
+      }),
+    );
+    console.log("cargos:", cargos);
+    res.json(cargos);
+  } catch (error) {
+    console.error(error);
+    console.log(error);
+    res.status(500).json({ error: "Error fetching cargo data" });
   }
 });
 
@@ -379,41 +463,41 @@ app.post("/api/revoke", checkWalletAddress, async (req, res) => {
   }
 });
 
-app.get("/api/cargo", checkWalletAddress, async (req, res) => {
-  try {
-    // In a real-world scenario, you would fetch this data from your smart contract
-    // For now, we'll return mock data
-    const mockCargos = [
-      {
-        id: "CARGO001",
-        status: "In Transit",
-        lat: 9.082,
-        lng: 8.6753,
-        eta: Date.now() + 86400000,
-        distanceTraveled: 500,
-      },
-      {
-        id: "CARGO002",
-        status: "Delivered",
-        lat: 6.5244,
-        lng: 3.3792,
-        eta: Date.now() - 86400000,
-        distanceTraveled: 1000,
-      },
-      {
-        id: "CARGO003",
-        status: "Processing",
-        lat: 7.3775,
-        lng: 3.947,
-        eta: Date.now() + 172800000,
-        distanceTraveled: 200,
-      },
-    ];
-    res.json(mockCargos);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+// app.get("/api/cargo", checkWalletAddress, async (req, res) => {
+//   try {
+//     // In a real-world scenario, you would fetch this data from your smart contract
+//     // For now, we'll return mock data
+//     const mockCargos = [
+//       {
+//         id: "CARGO001",
+//         status: "In Transit",
+//         lat: 9.082,
+//         lng: 8.6753,
+//         eta: Date.now() + 86400000,
+//         distanceTraveled: 500,
+//       },
+//       {
+//         id: "CARGO002",
+//         status: "Delivered",
+//         lat: 6.5244,
+//         lng: 3.3792,
+//         eta: Date.now() - 86400000,
+//         distanceTraveled: 1000,
+//       },
+//       {
+//         id: "CARGO003",
+//         status: "Processing",
+//         lat: 7.3775,
+//         lng: 3.947,
+//         eta: Date.now() + 172800000,
+//         distanceTraveled: 200,
+//       },
+//     ];
+//     res.json(mockCargos);
+//   } catch (error) {
+//     res.status(500).json({ error: error.message });
+//   }
+// });
 
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "login.html"));

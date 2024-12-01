@@ -9,7 +9,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/web3@1.5.2/dist/web3.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -25,7 +24,6 @@
             height: 100vh;
         }
 
-        /* Header styling */
         header {
             background-color: #333;
             color: #fff;
@@ -133,6 +131,12 @@
             margin: 10px 0;
         }
 
+        .error-message {
+            color: #e74c3c;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
         @media (max-width: 768px) {
             header h2 {
                 font-size: 18px;
@@ -166,15 +170,15 @@
             <button id="trackBtn">Track</button>
         </div>
 
-        <!-- Map container for Leaflet map -->
         <div id="map" class="map-container"></div>
 
-        <!-- Cargo information section -->
         <div id="cargoInfo" class="cargo-info">
             <p><strong>Status:</strong> <span id="cargoStatus">In transit</span></p>
             <p><strong>ETA:</strong> <span id="cargoEta">--:--</span></p>
             <p><strong>Distance Traveled:</strong> <span id="cargoDistance">-- km</span></p>
         </div>
+
+        <div id="errorMessage" class="error-message"></div>
     </div>
 
     <script>
@@ -190,6 +194,7 @@
         const cargoStatus = document.getElementById('cargoStatus');
         const cargoEta = document.getElementById('cargoEta');
         const cargoDistance = document.getElementById('cargoDistance');
+        const errorMessageElement = document.getElementById('errorMessage');
 
         // Display user info from Local Storage
         const walletAddress = localStorage.getItem('walletAddress');
@@ -200,12 +205,13 @@
         document.getElementById('logoutBtn').addEventListener('click', () => {
             localStorage.removeItem('walletAddress');
             localStorage.removeItem('userRole');
-            window.location.href = '/login.html'; // Redirect to login page
+            window.location.href = '/'; // Redirect to login page
         });
 
         // Track button logic
         document.getElementById('trackBtn').addEventListener('click', async () => {
             const cargoId = document.getElementById('cargoId').value;
+            errorMessageElement.textContent = ''; // Clear any previous error messages
 
             try {
                 const response = await fetch(`/api/cargo/${cargoId}`, {
@@ -215,40 +221,40 @@
                         'X-Wallet-Address': walletAddress
                     }
                 });
-                if (response.ok) {
-                    const cargo = await response.json();
 
-                    // Show cargo information
-                    cargoStatus.innerText = cargo.status;
-                    cargoEta.innerText = new Date(parseInt(cargo.eta)).toLocaleString();
-                    cargoDistance.innerText = cargo.distanceTraveled;
-
-                    // Show smooth transition for cargo info
-                    cargoInfoContainer.classList.add('visible');
-
-                    // Update map with cargo location
-                    const { lat, lng } = cargo;
-                    map.setView([lat, lng], 10);
-                    L.marker([lat, lng]).addTo(map).bindPopup(`Cargo Location: ${cargo.status}`).openPopup();
-                } else {
-                    const error = await response.json();
-                    alert(`Error: ${error.error}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
                 }
+
+                const cargo = await response.json();
+
+                if (cargo.error) {
+                    throw new Error(cargo.error);
+                }
+
+                // Show cargo information
+                cargoStatus.innerText = cargo.status;
+                cargoEta.innerText = new Date(parseInt(cargo.eta)).toLocaleString();
+                cargoDistance.innerText = cargo.distanceTraveled;
+
+                // Show smooth transition for cargo info
+                cargoInfoContainer.classList.add('visible');
+
+                // Update map with cargo location
+                const lat = parseFloat(cargo.lat);
+                const lng = parseFloat(cargo.lng);
+                map.setView([lat, lng], 10);
+                L.marker([lat, lng]).addTo(map).bindPopup(`Cargo Location: ${cargo.status}`).openPopup();
             } catch (error) {
-                alert(`Error: ${error.message}`);
+                console.error('Error:', error);
+                errorMessageElement.textContent = `Error: ${error.message}`;
+                cargoInfoContainer.classList.remove('visible');
             }
         });
 
         // Check if user is logged in
         if (!walletAddress || !userRole) {
-            window.location.href = '/login.html';
-        }
-
-        // Initialize Web3
-        if (typeof window.ethereum !== 'undefined') {
-            window.web3 = new Web3(window.ethereum);
-        } else {
-            console.log('MetaMask not detected');
+            window.location.href = '/';
         }
     </script>
 </body>
