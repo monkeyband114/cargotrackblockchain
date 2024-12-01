@@ -463,42 +463,6 @@ app.post("/api/revoke", checkWalletAddress, async (req, res) => {
   }
 });
 
-// app.get("/api/cargo", checkWalletAddress, async (req, res) => {
-//   try {
-//     // In a real-world scenario, you would fetch this data from your smart contract
-//     // For now, we'll return mock data
-//     const mockCargos = [
-//       {
-//         id: "CARGO001",
-//         status: "In Transit",
-//         lat: 9.082,
-//         lng: 8.6753,
-//         eta: Date.now() + 86400000,
-//         distanceTraveled: 500,
-//       },
-//       {
-//         id: "CARGO002",
-//         status: "Delivered",
-//         lat: 6.5244,
-//         lng: 3.3792,
-//         eta: Date.now() - 86400000,
-//         distanceTraveled: 1000,
-//       },
-//       {
-//         id: "CARGO003",
-//         status: "Processing",
-//         lat: 7.3775,
-//         lng: 3.947,
-//         eta: Date.now() + 172800000,
-//         distanceTraveled: 200,
-//       },
-//     ];
-//     res.json(mockCargos);
-//   } catch (error) {
-//     res.status(500).json({ error: error.message });
-//   }
-// });
-
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "login.html"));
 });

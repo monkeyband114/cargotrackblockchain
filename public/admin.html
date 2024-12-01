@@ -10,7 +10,7 @@
     <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
     <style>
         :root {
-            --primary-color: #3498db;
+            --primary-color: #040a0e;
             --secondary-color: #2ecc71;
             --background-color: #f4f4f4;
             --text-color: #333;
@@ -41,10 +41,13 @@
             color: white;
             padding: 1rem;
             text-align: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         nav {
-            background-color: #2980b9;
+            background-color: #020b11;
             padding: 0.5rem;
         }
 
@@ -114,6 +117,20 @@
             background-color: #2980b9;
         }
 
+        .logout-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .logout-btn:hover {
+            background-color: #c0392b;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
@@ -143,6 +160,7 @@
 <body>
     <header>
         <h1>Cargo Tracking Admin Dashboard</h1>
+        <button id="logoutBtn" class="logout-btn">Logout</button>
     </header>
     <nav>
         <ul>
@@ -166,11 +184,11 @@
                     </div>
                     <div class="form-group">
                         <label for="cargoLat">Latitude:</label>
-                        <input type="number" id="cargoLat" step="any" required>
+                        <input type="number" id="cargoLat" step="0.00001" required>
                     </div>
                     <div class="form-group">
                         <label for="cargoLng">Longitude:</label>
-                        <input type="number" id="cargoLng" step="any" required>
+                        <input type="number" id="cargoLng" step="0.00001" required>
                     </div>
                     <div class="form-group">
                         <label for="cargoEta">ETA:</label>
@@ -234,8 +252,21 @@
             const authorizedTrackersList = document.getElementById('authorizedTrackersList');
             const cargoTable = document.getElementById('cargoTable').getElementsByTagName('tbody')[0];
             const cargoChartCtx = document.getElementById('cargoChart').getContext('2d');
+            const logoutBtn = document.getElementById('logoutBtn');
 
             let cargoChart;
+
+            // Logout button logic
+            logoutBtn.addEventListener('click', () => {
+                localStorage.removeItem('walletAddress');
+                localStorage.removeItem('userRole');
+                window.location.href = '/';
+            });
+
+            // Function to convert coordinate to integer (multiplied by 100000)
+            function convertCoordinate(value) {
+                return Math.round(parseFloat(value) * 100000);
+            }
 
             // Fetch and display cargo data
             async function fetchCargoData() {
@@ -252,7 +283,7 @@
                         <tr>
                             <td>${cargo.id}</td>
                             <td>${cargo.status}</td>
-                            <td>Lat: ${cargo.lat}, Lng: ${cargo.lng}</td>
+                            <td>Lat: ${(parseInt(cargo.lat) / 100000).toFixed(5)}, Lng: ${(parseInt(cargo.lng) / 100000).toFixed(5)}</td>
                             <td>${new Date(parseInt(cargo.eta)).toLocaleDateString()}</td>
                             <td>${cargo.distanceTraveled} km</td>
                             <td>
@@ -275,8 +306,8 @@
                 const cargoData = {
                     id: document.getElementById('cargoId').value,
                     status: document.getElementById('cargoStatus').value,
-                    lat: parseFloat(document.getElementById('cargoLat').value),
-                    lng: parseFloat(document.getElementById('cargoLng').value),
+                    lat: convertCoordinate(document.getElementById('cargoLat').value),
+                    lng: convertCoordinate(document.getElementById('cargoLng').value),
                     eta: new Date(document.getElementById('cargoEta').value).getTime(),
                     distanceTraveled: parseFloat(document.getElementById('cargoDistance').value)
                 };
@@ -389,8 +420,8 @@
                     .then(cargo => {
                         document.getElementById('cargoId').value = cargo.id;
                         document.getElementById('cargoStatus').value = cargo.status;
-                        document.getElementById('cargoLat').value = cargo.lat;
-                        document.getElementById('cargoLng').value = cargo.lng;
+                        document.getElementById('cargoLat').value = (parseInt(cargo.lat) / 100000).toFixed(5);
+                        document.getElementById('cargoLng').value = (parseInt(cargo.lng) / 100000).toFixed(5);
                         document.getElementById('cargoEta').value = new Date(parseInt(cargo.eta)).toISOString().split('T')[0];
                         document.getElementById('cargoDistance').value = cargo.distanceTraveled;
                     })
@@ -472,3 +503,4 @@
 </body>
 
 </html>
+</ReactProject>

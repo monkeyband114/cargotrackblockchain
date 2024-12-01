@@ -135,6 +135,10 @@
             color: #e74c3c;
             font-weight: bold;
             margin-top: 10px;
+            padding: 10px;
+            background-color: #fce4e4;
+            border: 1px solid #e74c3c;
+            border-radius: 5px;
         }
 
         @media (max-width: 768px) {
@@ -170,15 +174,16 @@
             <button id="trackBtn">Track</button>
         </div>
 
+        <div id="errorMessage" class="error-message" style="display: none;"></div>
+
         <div id="map" class="map-container"></div>
 
         <div id="cargoInfo" class="cargo-info">
             <p><strong>Status:</strong> <span id="cargoStatus">In transit</span></p>
+            <p><strong>Location:</strong> <span id="cargoLocation">--</span></p>
             <p><strong>ETA:</strong> <span id="cargoEta">--:--</span></p>
             <p><strong>Distance Traveled:</strong> <span id="cargoDistance">-- km</span></p>
         </div>
-
-        <div id="errorMessage" class="error-message"></div>
     </div>
 
     <script>
@@ -192,6 +197,7 @@
 
         const cargoInfoContainer = document.getElementById('cargoInfo');
         const cargoStatus = document.getElementById('cargoStatus');
+        const cargoLocation = document.getElementById('cargoLocation');
         const cargoEta = document.getElementById('cargoEta');
         const cargoDistance = document.getElementById('cargoDistance');
         const errorMessageElement = document.getElementById('errorMessage');
@@ -208,10 +214,16 @@
             window.location.href = '/'; // Redirect to login page
         });
 
+        // Function to convert stored coordinates to decimal
+        function convertCoordinate(value) {
+            return (parseInt(value) / 10000).toFixed(5);
+        }
+
         // Track button logic
         document.getElementById('trackBtn').addEventListener('click', async () => {
             const cargoId = document.getElementById('cargoId').value;
-            errorMessageElement.textContent = ''; // Clear any previous error messages
+            errorMessageElement.style.display = 'none'; // Hide any previous error messages
+            cargoInfoContainer.classList.remove('visible'); // Hide cargo info
 
             try {
                 const response = await fetch(`/api/cargo/${cargoId}`, {
@@ -223,32 +235,32 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
                 }
 
                 const cargo = await response.json();
 
-                if (cargo.error) {
-                    throw new Error(cargo.error);
-                }
+                // Convert coordinates
+                const lat = convertCoordinate(cargo.lat);
+                const lng = convertCoordinate(cargo.lng);
 
                 // Show cargo information
                 cargoStatus.innerText = cargo.status;
+                cargoLocation.innerText = `${lat}, ${lng}`;
                 cargoEta.innerText = new Date(parseInt(cargo.eta)).toLocaleString();
-                cargoDistance.innerText = cargo.distanceTraveled;
+                cargoDistance.innerText = `${cargo.distanceTraveled} km`;
 
                 // Show smooth transition for cargo info
                 cargoInfoContainer.classList.add('visible');
 
                 // Update map with cargo location
-                const lat = parseFloat(cargo.lat);
-                const lng = parseFloat(cargo.lng);
                 map.setView([lat, lng], 10);
                 L.marker([lat, lng]).addTo(map).bindPopup(`Cargo Location: ${cargo.status}`).openPopup();
             } catch (error) {
                 console.error('Error:', error);
                 errorMessageElement.textContent = `Error: ${error.message}`;
-                cargoInfoContainer.classList.remove('visible');
+                errorMessageElement.style.display = 'block';
             }
         });
 
