@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Cargo Tracking System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.5.2/dist/web3.min.js"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            background-color: #fda085;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0.5rem;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #f77d56;
+        }
+
+        #status {
+            margin-top: 1rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Cargo Tracking System Login</h1>
+        <button id="connectWallet">Connect with MetaMask</button>
+        <div id="roleSelection" style="display: none;">
+            <button id="loginAsTracker">Login as Tracker</button>
+            <button id="loginAsAdmin">Login as Admin</button>
+        </div>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        const connectWalletBtn = document.getElementById('connectWallet');
+        const roleSelection = document.getElementById('roleSelection');
+        const loginAsTrackerBtn = document.getElementById('loginAsTracker');
+        const loginAsAdminBtn = document.getElementById('loginAsAdmin');
+        const statusText = document.getElementById('status');
+
+        let web3;
+
+        connectWalletBtn.addEventListener('click', async () => {
+            if (typeof window.ethereum !== 'undefined') {
+                try {
+                    await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    web3 = new Web3(window.ethereum);
+                    const accounts = await web3.eth.getAccounts();
+                    const walletAddress = accounts[0];
+                    localStorage.setItem('walletAddress', walletAddress);
+                    statusText.textContent = `Connected: ${walletAddress}`;
+                    connectWalletBtn.style.display = 'none';
+                    roleSelection.style.display = 'block';
+                } catch (error) {
+                    console.error(error);
+                    statusText.textContent = 'Failed to connect wallet';
+                }
+            } else {
+                statusText.textContent = 'MetaMask is not installed';
+            }
+        });
+
+        loginAsTrackerBtn.addEventListener('click', () => {
+            localStorage.setItem('userRole', 'tracker');
+            window.location.href = 'tracking.html';
+        });
+
+        loginAsAdminBtn.addEventListener('click', () => {
+            localStorage.setItem('userRole', 'admin');
+            window.location.href = 'admin.html';
+        });
+    </script>
+</body>
+
+</html>

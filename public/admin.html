@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Cargo Tracking System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2ecc71;
+            --background-color: #f4f4f4;
+            --text-color: #333;
+            --border-color: #ddd;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        nav {
+            background-color: #2980b9;
+            padding: 0.5rem;
+        }
+
+        nav ul {
+            list-style-type: none;
+            display: flex;
+            justify-content: center;
+        }
+
+        nav ul li {
+            margin: 0 10px;
+        }
+
+        nav ul li a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .dashboard-card {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .dashboard-card h2 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="date"],
+        .form-group input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table th,
+        table td {
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            text-align: left;
+        }
+
+        table th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Cargo Tracking Admin Dashboard</h1>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="#manage-cargo">Manage Cargo</a></li>
+            <li><a href="#authorize-trackers">Authorize Trackers</a></li>
+            <li><a href="#cargo-stats">Cargo Statistics</a></li>
+        </ul>
+    </nav>
+    <div class="container">
+        <div class="dashboard-grid">
+            <div class="dashboard-card" id="manage-cargo">
+                <h2>Manage Cargo</h2>
+                <form id="cargoForm">
+                    <div class="form-group">
+                        <label for="cargoId">Cargo ID:</label>
+                        <input type="text" id="cargoId" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cargoStatus">Status:</label>
+                        <input type="text" id="cargoStatus" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cargoLat">Latitude:</label>
+                        <input type="number" id="cargoLat" step="any" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cargoLng">Longitude:</label>
+                        <input type="number" id="cargoLng" step="any" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cargoEta">ETA:</label>
+                        <input type="date" id="cargoEta" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cargoDistance">Distance Traveled (km):</label>
+                        <input type="number" id="cargoDistance" required>
+                    </div>
+                    <button type="submit" class="btn">Add/Update Cargo</button>
+                </form>
+            </div>
+            <div class="dashboard-card" id="authorize-trackers">
+                <h2>Authorize Trackers</h2>
+                <form id="authorizationForm">
+                    <div class="form-group">
+                        <label for="trackerAddress">Tracker Address:</label>
+                        <input type="text" id="trackerAddress" required>
+                    </div>
+                    <button type="submit" class="btn">Authorize Tracker</button>
+                </form>
+                <h3>Authorized Trackers</h3>
+                <ul id="authorizedTrackersList"></ul>
+            </div>
+            <div class="dashboard-card" id="cargo-stats">
+                <h2>Cargo Statistics</h2>
+                <canvas id="cargoChart"></canvas>
+            </div>
+        </div>
+        <div class="dashboard-card">
+            <h2>Recent Cargo</h2>
+            <table id="cargoTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Status</th>
+                        <th>Location</th>
+                        <th>ETA</th>
+                        <th>Distance</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const walletAddress = localStorage.getItem('walletAddress');
+            const userRole = localStorage.getItem('userRole');
+
+            // Check if user is logged in and is an admin
+            if (!walletAddress || userRole !== 'admin') {
+                window.location.href = '/';
+                return;
+            }
+
+            const cargoForm = document.getElementById('cargoForm');
+            const authorizationForm = document.getElementById('authorizationForm');
+            const authorizedTrackersList = document.getElementById('authorizedTrackersList');
+            const cargoTable = document.getElementById('cargoTable').getElementsByTagName('tbody')[0];
+            const cargoChartCtx = document.getElementById('cargoChart').getContext('2d');
+
+            let cargoChart;
+
+            // Fetch and display cargo data
+            async function fetchCargoData() {
+                try {
+                    const response = await fetch('/api/cargo', {
+                        headers: {
+                            'X-Wallet-Address': walletAddress
+                        }
+                    });
+                    const cargos = await response.json();
+
+                    // Update cargo table
+                    cargoTable.innerHTML = cargos.map(cargo => `
+                        <tr>
+                            <td>${cargo.id}</td>
+                            <td>${cargo.status}</td>
+                            <td>Lat: ${cargo.lat}, Lng: ${cargo.lng}</td>
+                            <td>${new Date(parseInt(cargo.eta)).toLocaleDateString()}</td>
+                            <td>${cargo.distanceTraveled} km</td>
+                            <td>
+                                <button onclick="updateCargo('${cargo.id}')" class="btn">Update</button>
+                                <button onclick="deleteCargo('${cargo.id}')" class="btn">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+
+                    // Update chart
+                    updateCargoChart(cargos);
+                } catch (error) {
+                    console.error('Error fetching cargo data:', error);
+                }
+            }
+
+            // Handle cargo form submission
+            cargoForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const cargoData = {
+                    id: document.getElementById('cargoId').value,
+                    status: document.getElementById('cargoStatus').value,
+                    lat: parseFloat(document.getElementById('cargoLat').value),
+                    lng: parseFloat(document.getElementById('cargoLng').value),
+                    eta: new Date(document.getElementById('cargoEta').value).getTime(),
+                    distanceTraveled: parseFloat(document.getElementById('cargoDistance').value)
+                };
+
+                try {
+                    const response = await fetch('/api/cargo', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Wallet-Address': walletAddress
+                        },
+                        body: JSON.stringify(cargoData)
+                    });
+
+                    if (response.ok) {
+                        alert('Cargo added/updated successfully');
+                        cargoForm.reset();
+                        fetchCargoData();
+                    } else {
+                        const error = await response.json();
+                        alert(`Error: ${error.error}`);
+                    }
+                } catch (error) {
+                    alert(`Error: ${error.message}`);
+                }
+            });
+
+            // Handle authorization form submission
+            authorizationForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const trackerAddress = document.getElementById('trackerAddress').value;
+
+                try {
+                    const response = await fetch('/api/authorize', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Wallet-Address': walletAddress
+                        },
+                        body: JSON.stringify({ address: trackerAddress })
+                    });
+
+                    if (response.ok) {
+                        alert('Tracker authorized successfully');
+                        authorizationForm.reset();
+                        fetchAuthorizedTrackers();
+                    } else {
+                        const error = await response.json();
+                        alert(`Error: ${error.error}`);
+                    }
+                } catch (error) {
+                    alert(`Error: ${error.message}`);
+                }
+            });
+
+            // Fetch and display authorized trackers
+            async function fetchAuthorizedTrackers() {
+                try {
+                    const response = await fetch('/api/authorized-trackers', {
+                        headers: {
+                            'X-Wallet-Address': walletAddress
+                        }
+                    });
+                    const trackers = await response.json();
+
+                    authorizedTrackersList.innerHTML = trackers.map(tracker => `
+                        <li>
+                            ${tracker}
+                            <button onclick="revokeTracker('${tracker}')" class="btn">Revoke</button>
+                        </li>
+                    `).join('');
+                } catch (error) {
+                    console.error('Error fetching authorized trackers:', error);
+                }
+            }
+
+            // Revoke tracker authorization
+            window.revokeTracker = async function (trackerAddress) {
+                try {
+                    const response = await fetch('/api/revoke', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Wallet-Address': walletAddress
+                        },
+                        body: JSON.stringify({ address: trackerAddress })
+                    });
+
+                    if (response.ok) {
+                        alert('Tracker authorization revoked successfully');
+                        fetchAuthorizedTrackers();
+                    } else {
+                        const error = await response.json();
+                        alert(`Error: ${error.error}`);
+                    }
+                } catch (error) {
+                    alert(`Error: ${error.message}`);
+                }
+            };
+
+            // Update cargo
+            window.updateCargo = function (cargoId) {
+                // Fetch cargo details and populate the form
+                fetch(`/api/cargo/${cargoId}`, {
+                    headers: {
+                        'X-Wallet-Address': walletAddress
+                    }
+                })
+                    .then(response => response.json())
+                    .then(cargo => {
+                        document.getElementById('cargoId').value = cargo.id;
+                        document.getElementById('cargoStatus').value = cargo.status;
+                        document.getElementById('cargoLat').value = cargo.lat;
+                        document.getElementById('cargoLng').value = cargo.lng;
+                        document.getElementById('cargoEta').value = new Date(parseInt(cargo.eta)).toISOString().split('T')[0];
+                        document.getElementById('cargoDistance').value = cargo.distanceTraveled;
+                    })
+                    .catch(error => console.error('Error fetching cargo details:', error));
+            };
+
+            // Delete cargo
+            window.deleteCargo = async function (cargoId) {
+                if (confirm('Are you sure you want to delete this cargo?')) {
+                    try {
+                        const response = await fetch(`/api/cargo/${cargoId}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'X-Wallet-Address': walletAddress
+                            }
+                        });
+                        if (response.ok) {
+                            alert('Cargo deleted successfully');
+                            fetchCargoData();
+                        } else {
+                            const error = await response.json();
+                            alert(`Error deleting cargo: ${error.error}`);
+                        }
+                    } catch (error) {
+                        alert(`Error: ${error.message}`);
+                    }
+                }
+            };
+
+            // Update chart with cargo data
+            function updateCargoChart(cargos) {
+                const statuses = cargos.reduce((acc, cargo) => {
+                    acc[cargo.status] = (acc[cargo.status] || 0) + 1;
+                    return acc;
+                }, {});
+
+                const chartData = {
+                    labels: Object.keys(statuses),
+                    datasets: [{
+                        label: 'Cargo Status Distribution',
+                        data: Object.values(statuses),
+                        backgroundColor: [
+                            '#3498db',
+                            '#2ecc71',
+                            '#e74c3c',
+                            '#f39c12',
+                            '#9b59b6'
+                        ],
+                    }]
+                };
+
+                if (cargoChart) {
+                    cargoChart.destroy();
+                }
+
+                cargoChart = new Chart(cargoChartCtx, {
+                    type: 'pie',
+                    data: chartData,
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            title: {
+                                display: true,
+                                text: 'Cargo Status Distribution'
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Initial data fetch
+            fetchCargoData();
+            fetchAuthorizedTrackers();
+        });
+    </script>
+</body>
+
+</html>
